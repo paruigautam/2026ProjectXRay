@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wilhelm Conrad Röntgen — The X-Ray</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IM+Fell+English:ital@0;1&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void:   #020508;
+  --deep:   #04090f;
+  --xray:   #7fffee;
+  --xray2:  #40c8b0;
+  --xray3:  #1a6655;
+  --bone:   #c8ddd8;
+  --bone2:  #8aada6;
+  --amber:  #c8922a;
+  --amber2: #8a5c0a;
+  --text:   #d0e8e4;
+  --text-dim:#6a8880;
+  --sepia:  #a08060;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+html{scroll-behavior:smooth;}
+
+body{
+  background:var(--void);
+  color:var(--text);
+  font-family:'IM Fell English', serif;
+  overflow-x:hidden;
+  cursor:crosshair;
+}
+
+/* ── SCAN LINE OVERLAY ── */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,255,220,0.012) 2px,
+    rgba(0,255,220,0.012) 4px
+  );
+  pointer-events:none;
+  z-index:9000;
+}
+
+/* ── PARTICLE CANVAS ── */
+#particle-canvas{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+}
+
+/* ── XRAY GLOW CANVAS ── */
+#xray-bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+}
+
+/* ══════════════════════
+   HERO
+══════════════════════ */
+.hero{
+  position:relative;z-index:10;
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:3rem 2rem;
+  overflow:hidden;
+}
+
+/* large faded X behind title */
+.hero-x{
+  position:absolute;
+  font-family:'Playfair Display',serif;
+  font-size:clamp(28rem,55vw,70rem);
+  font-weight:900;
+  color:transparent;
+  -webkit-text-stroke:1px rgba(127,255,238,0.04);
+  line-height:1;
+  user-select:none;
+  pointer-events:none;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  animation:x-breathe 8s ease-in-out infinite;
+}
+@keyframes x-breathe{
+  0%,100%{-webkit-text-stroke-color:rgba(127,255,238,0.04);}
+  50%{-webkit-text-stroke-color:rgba(127,255,238,0.09);}
+}
+
+.hero-date{
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.75rem;letter-spacing:0.45em;color:var(--xray3);
+  margin-bottom:1.5rem;
+  animation:fade-in 1.2s ease forwards;opacity:0;
+}
+
+.hero-name{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(2.2rem,7vw,5.5rem);
+  font-weight:900;font-style:italic;
+  line-height:1.05;
+  color:var(--bone);
+  text-shadow:0 0 60px rgba(127,255,238,0.25), 0 0 120px rgba(127,255,238,0.1);
+  animation:fade-in 1.2s 0.3s ease forwards;opacity:0;
+}
+
+.hero-xray-tag{
+  font-family:'Share Tech Mono',monospace;
+  font-size:clamp(0.9rem,2.5vw,1.4rem);
+  letter-spacing:0.5em;
+  color:var(--xray);
+  text-shadow:0 0 20px var(--xray), 0 0 40px rgba(127,255,238,0.4);
+  margin:1rem 0 0.5rem;
+  animation:fade-in 1.2s 0.6s ease forwards, glow-pulse 3s 1.8s ease-in-out infinite;
+  opacity:0;
+}
+@keyframes glow-pulse{
+  0%,100%{text-shadow:0 0 20px var(--xray),0 0 40px rgba(127,255,238,0.4);}
+  50%{text-shadow:0 0 40px var(--xray),0 0 80px rgba(127,255,238,0.6),0 0 120px rgba(127,255,238,0.2);}
+}
+
+.hero-sub{
+  font-style:italic;color:var(--text-dim);
+  font-size:clamp(0.85rem,2vw,1.1rem);
+  max-width:520px;line-height:1.8;
+  animation:fade-in 1.2s 0.9s ease forwards;opacity:0;
+  margin-top:0.8rem;
+}
+
+@keyframes fade-in{
+  from{opacity:0;transform:translateY(18px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+/* hero hand illustration */
+.hero-hand-wrap{
+  margin:2.5rem auto 0;
+  position:relative;
+  width:clamp(240px,55vw,480px);
+  animation:fade-in 1.5s 1.2s ease forwards;opacity:0;
+}
+
+.scroll-hint{
+  position:absolute;bottom:2rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.62rem;letter-spacing:0.35em;color:var(--xray3);
+  z-index:10;
+  animation:bounce-hint 2.5s ease infinite;
+}
+@keyframes bounce-hint{
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(8px);}
+}
+
+/* ══════════════════════
+   SECTION SYSTEM
+══════════════════════ */
+.section{
+  position:relative;z-index:10;
+  max-width:960px;margin:0 auto;
+  padding:5rem 2rem;
+  opacity:0;transform:translateY(48px);
+  transition:opacity 0.9s ease,transform 0.9s ease;
+}
+.section.visible{opacity:1;transform:translateY(0);}
+
+.section-number{
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.4em;color:var(--xray3);
+  margin-bottom:0.8rem;
+}
+
+.section-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.5rem,4vw,2.6rem);
+  font-weight:700;
+  color:var(--bone);
+  line-height:1.15;
+  margin-bottom:1.2rem;
+}
+.section-title em{color:var(--xray);font-style:italic;}
+
+hr.ray{
+  border:none;height:1px;
+  background:linear-gradient(90deg,transparent,var(--xray3) 30%,var(--xray2) 50%,var(--xray3) 70%,transparent);
+  margin:0;
+}
+
+.body-text{
+  font-size:1.1rem;line-height:1.95;
+  color:var(--text);font-weight:400;
+}
+.body-text em{color:var(--xray2);font-style:italic;}
+.body-text strong{color:var(--bone);font-weight:400;}
+.body-text p+p{margin-top:1.1rem;}
+
+/* ══════════════════════
+   FACT BOX
+══════════════════════ */
+.fact-box{
+  border:1px solid rgba(127,255,238,0.18);
+  border-left:3px solid var(--xray2);
+  background:linear-gradient(135deg,rgba(127,255,238,0.04),rgba(127,255,238,0.01));
+  padding:1.3rem 1.8rem;
+  margin:1.8rem 0;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.92rem;
+  color:var(--xray);
+  line-height:1.7;
+  position:relative;overflow:hidden;
+}
+.fact-box::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(127,255,238,0.05),transparent 60%);
+}
+.fact-box .fb-label{
+  font-size:0.6rem;letter-spacing:0.35em;color:var(--xray3);
+  display:block;margin-bottom:0.6rem;
+}
+
+/* ══════════════════════
+   CATHODE RAY TUBE
+══════════════════════ */
+.tube-wrap{
+  margin:2.5rem 0;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* ══════════════════════
+   HAND X-RAY ILLUSTRATION (SVG)
+══════════════════════ */
+.xray-illustration{
+  display:flex;align-items:flex-start;justify-content:center;
+  gap:2.5rem;flex-wrap:wrap;
+  margin:2rem 0;
+}
+
+/* ══════════════════════
+   TIMELINE
+══════════════════════ */
+.timeline{
+  position:relative;padding-left:2.2rem;margin:2rem 0;
+}
+.timeline::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:1px;
+  background:linear-gradient(to bottom,var(--xray3),transparent);
+}
+.tl-item{
+  position:relative;padding:0.4rem 0 1.6rem 1.5rem;
+  opacity:0;transform:translateX(-20px);
+  transition:opacity 0.6s ease,transform 0.6s ease;
+}
+.tl-item.visible{opacity:1;transform:translateX(0);}
+.tl-item::before{
+  content:'';position:absolute;left:-4.5px;top:0.8rem;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--xray2);box-shadow:0 0 12px var(--xray2);
+}
+.tl-year{
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.75rem;color:var(--xray);letter-spacing:0.2em;
+}
+.tl-text{font-size:1rem;color:var(--text-dim);line-height:1.65;margin-top:0.25rem;}
+.tl-text strong{color:var(--bone);}
+
+/* ══════════════════════
+   SPECTRUM BAR
+══════════════════════ */
+.spectrum-wrap{
+  margin:2rem 0;
+}
+.spectrum-bar{
+  height:28px;
+  background:linear-gradient(90deg,
+    #ff0000 0%,#ff7f00 10%,#ffff00 18%,
+    #00ff00 25%,#00ffff 35%,
+    #0000ff 45%,#8b00ff 52%,
+    #ffffff 56%, #7fffee 62%,
+    rgba(127,255,238,0.2) 75%,
+    rgba(127,255,238,0.05) 85%,
+    rgba(127,255,238,0.02) 100%
+  );
+  border-radius:2px;
+  position:relative;
+  box-shadow:0 0 20px rgba(127,255,238,0.2);
+}
+.spectrum-label-row{
+  display:flex;justify-content:space-between;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.6rem;letter-spacing:0.1em;
+  color:var(--text-dim);margin-top:0.5rem;
+}
+.spectrum-xray-marker{
+  position:absolute;
+  left:59%;top:-22px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.68rem;color:var(--xray);
+  letter-spacing:0.15em;
+  white-space:nowrap;
+}
+.spectrum-xray-marker::after{
+  content:'';position:absolute;left:50%;top:18px;
+  width:1px;height:30px;
+  background:var(--xray2);
+}
+
+/* ══════════════════════
+   DISCOVERY PANEL
+══════════════════════ */
+.discovery-panel{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1.5rem;margin:2rem 0;
+}
+@media(max-width:600px){.discovery-panel{grid-template-columns:1fr;}}
+.disc-card{
+  border:1px solid rgba(127,255,238,0.15);
+  padding:1.5rem;
+  background:rgba(4,9,15,0.7);
+  position:relative;overflow:hidden;
+  transition:border-color 0.3s;
+}
+.disc-card:hover{border-color:rgba(127,255,238,0.4);}
+.disc-card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at top left,rgba(127,255,238,0.05),transparent 60%);
+}
+.disc-icon{font-size:2rem;margin-bottom:0.8rem;display:block;}
+.disc-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.1rem;color:var(--bone);margin-bottom:0.5rem;
+}
+.disc-text{font-size:0.92rem;color:var(--text-dim);line-height:1.6;}
+
+/* ══════════════════════
+   INTERACTIVE XRAY VIEWER
+══════════════════════ */
+.xray-viewer{
+  position:relative;
+  margin:2rem auto;
+  max-width:440px;
+  cursor:none;
+}
+.xray-viewer-label{
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.65rem;letter-spacing:0.3em;color:var(--xray3);
+  text-align:center;margin-bottom:0.8rem;
+}
+.viewer-canvas-wrap{
+  position:relative;border:1px solid rgba(127,255,238,0.2);
+  overflow:hidden;
+  background:#000;
+}
+#viewer-canvas{display:block;width:100%;height:auto;}
+.viewer-torch{
+  position:absolute;
+  width:180px;height:180px;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle,rgba(127,255,238,0.25) 0%,rgba(127,255,238,0.05) 40%,transparent 70%);
+  transform:translate(-50%,-50%);
+  display:none;
+}
+
+/* ══════════════════════
+   LEGACY SECTION
+══════════════════════ */
+.legacy-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:1.2rem;margin:2rem 0;
+}
+.legacy-item{
+  border-top:1px solid rgba(127,255,238,0.2);
+  padding-top:1rem;
+}
+.legacy-num{
+  font-family:'Share Tech Mono',monospace;
+  font-size:2rem;color:var(--xray);
+  text-shadow:0 0 20px var(--xray2);
+}
+.legacy-label{font-size:0.9rem;color:var(--text-dim);margin-top:0.3rem;line-height:1.4;}
+
+/* ══════════════════════
+   FOOTER
+══════════════════════ */
+footer{
+  position:relative;z-index:10;
+  text-align:center;padding:4rem 2rem;
+  font-family:'Share Tech Mono',monospace;
+  font-size:0.62rem;letter-spacing:0.35em;color:var(--xray3);
+  border-top:1px solid rgba(127,255,238,0.07);
+}
+
+/* ══════════════════════
+   CLICK RIPPLE
+══════════════════════ */
+.ripple-el{
+  position:fixed;border-radius:50%;pointer-events:none;
+  border:1px solid var(--xray2);z-index:9999;
+  animation:ripple-out 0.8s ease forwards;
+}
+@keyframes ripple-out{
+  from{width:0;height:0;opacity:0.8;transform:translate(-50%,-50%);}
+  to{width:160px;height:160px;opacity:0;transform:translate(-50%,-50%);}
+}
+</style>
+</head>
+<body>
+
+<canvas id="xray-bg"></canvas>
+<canvas id="particle-canvas"></canvas>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+  <div class="hero-x">X</div>
+
+  <div class="hero-date">8 NOVEMBER 1895 · WÜRZBURG, BAVARIA</div>
+  <h1 class="hero-name">Wilhelm Conrad Röntgen</h1>
+  <div class="hero-xray-tag">◈ DISCOVERER OF THE X-RAY ◈</div>
+  <p class="hero-sub">The night he accidentally illuminated the invisible,<br>he changed medicine, physics, and humanity forever.</p>
+
+  <!-- Animated hand radiograph -->
+  <div class="hero-hand-wrap">
+    <svg id="hero-hand" viewBox="0 0 480 320" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="xglow">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="xglow-strong">
+          <feGaussianBlur stdDeviation="8" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <radialGradient id="hg" cx="50%" cy="60%" r="50%">
+          <stop offset="0%" stop-color="rgba(127,255,238,0.08)"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </radialGradient>
+        <linearGradient id="bone-grad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c8ddd8"/>
+          <stop offset="100%" stop-color="#8aada6"/>
+        </linearGradient>
+        <!-- Scanline clip -->
+        <clipPath id="scan-clip">
+          <rect x="0" y="0" width="480" height="320" id="scan-rect"/>
+        </clipPath>
+      </defs>
+
+      <!-- dark bg -->
+      <rect width="480" height="320" fill="#010608"/>
+      <rect width="480" height="320" fill="url(#hg)"/>
+
+      <!-- wrist outline -->
+      <ellipse cx="240" cy="290" rx="70" ry="30" fill="rgba(127,255,238,0.07)" stroke="rgba(127,255,238,0.25)" stroke-width="1.5"/>
+      <!-- wrist bones: radius + ulna -->
+      <rect x="210" y="230" width="22" height="68" rx="11" fill="url(#bone-grad)" opacity="0.85" filter="url(#xglow)"/>
+      <rect x="248" y="230" width="18" height="68" rx="9" fill="url(#bone-grad)" opacity="0.75" filter="url(#xglow)"/>
+
+      <!-- metacarpals -->
+      <g opacity="0.85" filter="url(#xglow)">
+        <!-- thumb metacarpal -->
+        <rect x="162" y="210" width="14" height="42" rx="7" fill="url(#bone-grad)" transform="rotate(-22,169,231)"/>
+        <!-- index -->
+        <rect x="198" y="190" width="15" height="46" rx="7.5" fill="url(#bone-grad)" transform="rotate(-8,205,213)"/>
+        <!-- middle -->
+        <rect x="220" y="185" width="16" height="50" rx="8" fill="url(#bone-grad)"/>
+        <!-- ring -->
+        <rect x="242" y="188" width="15" height="47" rx="7.5" fill="url(#bone-grad)" transform="rotate(6,249,211)"/>
+        <!-- pinky -->
+        <rect x="263" y="198" width="13" height="40" rx="6.5" fill="url(#bone-grad)" transform="rotate(15,269,218)"/>
+      </g>
+
+      <!-- proximal phalanges -->
+      <g opacity="0.9" filter="url(#xglow)">
+        <rect x="157" y="162" width="11" height="34" rx="5.5" fill="url(#bone-grad)" transform="rotate(-25,162,179)"/>
+        <rect x="196" y="140" width="12" height="38" rx="6" fill="url(#bone-grad)" transform="rotate(-8,202,159)"/>
+        <rect x="219" y="132" width="13" height="42" rx="6.5" fill="url(#bone-grad)"/>
+        <rect x="242" y="138" width="12" height="38" rx="6" fill="url(#bone-grad)" transform="rotate(7,248,157)"/>
+        <rect x="262" y="152" width="11" height="32" rx="5.5" fill="url(#bone-grad)" transform="rotate(18,267,168)"/>
+      </g>
+
+      <!-- middle phalanges -->
+      <g opacity="0.88" filter="url(#xglow)">
+        <rect x="194" y="100" width="11" height="30" rx="5.5" fill="url(#bone-grad)" transform="rotate(-8,199,115)"/>
+        <rect x="218" y="88" width="12" height="34" rx="6" fill="url(#bone-grad)"/>
+        <rect x="241" y="96" width="11" height="30" rx="5.5" fill="url(#bone-grad)" transform="rotate(7,246,111)"/>
+        <rect x="260" y="115" width="10" height="26" rx="5" fill="url(#bone-grad)" transform="rotate(18,265,128)"/>
+      </g>
+
+      <!-- distal phalanges -->
+      <g opacity="0.82" filter="url(#xglow)">
+        <rect x="152" y="118" width="9" height="24" rx="4.5" fill="url(#bone-grad)" transform="rotate(-28,156,130)"/>
+        <rect x="193" y="67" width="10" height="24" rx="5" fill="url(#bone-grad)" transform="rotate(-8,198,79)"/>
+        <rect x="217" y="52" width="11" height="27" rx="5.5" fill="url(#bone-grad)"/>
+        <rect x="241" y="62" width="10" height="24" rx="5" fill="url(#bone-grad)" transform="rotate(7,246,74)"/>
+        <rect x="259" y="86" width="9" height="22" rx="4.5" fill="url(#bone-grad)" transform="rotate(18,263,97)"/>
+      </g>
+
+      <!-- RING on ring finger -->
+      <ellipse cx="249" cy="178" rx="10" ry="4.5" fill="none"
+        stroke="#c8922a" stroke-width="3.5" opacity="0.9" filter="url(#xglow-strong)"/>
+      <!-- ring label -->
+      <text x="270" y="180" font-family="Share Tech Mono,monospace" font-size="8" fill="#c8922a" opacity="0.8">← RING</text>
+
+      <!-- SCANLINE sweep animation -->
+      <rect x="0" y="0" width="480" height="6"
+        fill="rgba(127,255,238,0.12)"
+        filter="url(#xglow)">
+        <animateTransform attributeName="transform" type="translate"
+          values="0,0;0,320;0,0" dur="4s" repeatCount="indefinite"/>
+      </rect>
+
+      <!-- corner annotations -->
+      <text x="10" y="20" font-family="Share Tech Mono,monospace" font-size="7.5" fill="rgba(127,255,238,0.4)">RÖNTGEN LABORATORY · 1895</text>
+      <text x="10" y="312" font-family="Share Tech Mono,monospace" font-size="7.5" fill="rgba(127,255,238,0.4)">EXPOSURE: 15 MIN · BARIUM PLATINOCYANIDE SCREEN</text>
+      <text x="400" y="312" font-family="Share Tech Mono,monospace" font-size="7.5" fill="rgba(127,255,238,0.4)" text-anchor="end">KLASS: X-STRAHLEN</text>
+
+      <!-- soft tissue hint outer -->
+      <ellipse cx="225" cy="200" rx="72" ry="110" fill="none"
+        stroke="rgba(127,255,238,0.06)" stroke-width="18"/>
+    </svg>
+  </div>
+
+  <div class="scroll-hint">▼ scroll to explore ▼</div>
+</section>
+
+<hr class="ray">
+
+<!-- ══ SECTION 1: WHO WAS HE ══ -->
+<div class="section" id="s1">
+  <div class="section-number">01 — THE MAN</div>
+  <h2 class="section-title">A Physicist Who <em>Saw Through</em> Everything</h2>
+  <div style="height:1rem"></div>
+  <div class="body-text">
+    <p>Born on <strong>27 March 1845</strong> in Lennep, Prussia (now Germany), Wilhelm Conrad Röntgen was a methodical, intensely private physicist. He held the chair of physics at the University of Würzburg, where he spent his days studying the conduction of heat in crystals and the electromagnetic rotation of polarised light.</p>
+    <p>On the evening of <strong>8 November 1895</strong>, while experimenting with a Hittorf-Crookes cathode ray tube enclosed in black cardboard, he noticed an unexpected glow on a fluorescent screen across the room. He had discovered <em>a new kind of ray</em> — one that passed through flesh and card alike — and named it <strong>X-Strahlen</strong>: X-Rays.</p>
+    <p>He worked in secrecy for seven weeks, barely sleeping, characterising the new rays exhaustively before any announcement. His wife, <strong>Anna Bertha Ludwig</strong>, became the first human subject: an X-ray of her hand, with her wedding ring, became the <em>first radiograph of the human body</em>.</p>
+  </div>
+  <div class="fact-box">
+    <span class="fb-label">BIOGRAPHICAL RECORD</span>
+    Born: 27 March 1845 · Lennep, Rhine Province, Prussia<br>
+    Died: 10 February 1923 · Munich, Germany<br>
+    Nobel Prize in Physics: 1901 (the very first ever awarded)<br>
+    Donated his entire Nobel prize money to his university
+  </div>
+</div>
+
+<hr class="ray">
+
+<!-- ══ SECTION 2: THE DISCOVERY ══ -->
+<div class="section" id="s2">
+  <div class="section-number">02 — THE DISCOVERY</div>
+  <h2 class="section-title">Eight November — <em>The Accidental Revelation</em></h2>
+  <div style="height:1rem"></div>
+  <div class="body-text">
+    <p>The experiment that changed the world was not designed to discover X-rays. Röntgen was studying whether cathode rays could pass through glass. His tube was wrapped in <strong>black cardboard</strong> to block all visible light — yet a barium platinocyanide screen on a bench nearby began to <em>fluoresce</em>.</p>
+    <p>Röntgen placed his hand between the tube and a photographic plate. The image that developed revealed his <strong>skeleton in perfect clarity</strong> — the world's first look inside a living human body without a scalpel.</p>
+  </div>
+
+  <!-- Cathode ray tube illustration -->
+  <div class="tube-wrap">
+    <svg viewBox="0 0 560 180" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width:560px;">
+      <defs>
+        <radialGradient id="beam-grad" cx="0%" cy="50%" r="100%">
+          <stop offset="0%" stop-color="rgba(127,255,238,0.9)"/>
+          <stop offset="60%" stop-color="rgba(64,200,176,0.4)"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </radialGradient>
+        <filter id="tube-glow">
+          <feGaussianBlur stdDeviation="5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="glass-g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="rgba(127,255,238,0.12)"/>
+          <stop offset="50%" stop-color="rgba(127,255,238,0.04)"/>
+          <stop offset="100%" stop-color="rgba(127,255,238,0.12)"/>
+        </linearGradient>
+      </defs>
+
+      <rect width="560" height="180" fill="#010608"/>
+
+      <!-- labels -->
+      <text x="60" y="24" fill="rgba(127,255,238,0.5)" font-family="Share Tech Mono,monospace" font-size="9" text-anchor="middle">CATHODE (−)</text>
+      <text x="500" y="24" fill="rgba(127,255,238,0.5)" font-family="Share Tech Mono,monospace" font-size="9" text-anchor="middle">ANODE (+)</text>
+      <text x="300" y="168" fill="rgba(127,255,238,0.4)" font-family="Share Tech Mono,monospace" font-size="8" text-anchor="middle">HIGH-VOLTAGE HITTORF–CROOKES TUBE</text>
+
+      <!-- glass tube body -->
+      <path d="M80,55 Q80,38 100,35 L440,35 Q520,35 530,90 Q520,145 440,145 L100,145 Q80,142 80,125 Z"
+        fill="url(#glass-g)" stroke="rgba(127,255,238,0.3)" stroke-width="1.5"/>
+
+      <!-- cathode disk -->
+      <ellipse cx="92" cy="90" rx="8" ry="28" fill="rgba(127,255,238,0.3)" stroke="rgba(127,255,238,0.6)" stroke-width="1.5"/>
+      <!-- cathode wire -->
+      <line x1="60" y1="90" x2="84" y2="90" stroke="rgba(127,255,238,0.5)" stroke-width="2"/>
+      <line x1="60" y1="90" x2="60" y2="150" stroke="rgba(127,255,238,0.3)" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="44" y="158" fill="rgba(127,255,238,0.4)" font-family="Share Tech Mono,monospace" font-size="8" text-anchor="middle">−HV</text>
+
+      <!-- anode wire -->
+      <line x1="500" y1="90" x2="500" y2="150" stroke="rgba(127,255,238,0.3)" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="500" y="158" fill="rgba(127,255,238,0.4)" font-family="Share Tech Mono,monospace" font-size="8" text-anchor="middle">+HV</text>
+
+      <!-- electron beam -->
+      <ellipse cx="300" cy="90" rx="210" ry="14" fill="url(#beam-grad)" filter="url(#tube-glow)" opacity="0.7">
+        <animate attributeName="opacity" values="0.5;0.9;0.5" dur="2s" repeatCount="indefinite"/>
+      </ellipse>
+
+      <!-- electron particles -->
+      <g filter="url(#tube-glow)">
+        <circle cx="150" cy="88" r="2.5" fill="var(--xray)">
+          <animateMotion path="M0,0 L320,0" dur="1.2s" repeatCount="indefinite" begin="0s"/>
+        </circle>
+        <circle cx="150" cy="92" r="2" fill="var(--xray2)">
+          <animateMotion path="M0,0 L320,0" dur="1.2s" repeatCount="indefinite" begin="0.3s"/>
+        </circle>
+        <circle cx="150" cy="86" r="1.8" fill="var(--xray)">
+          <animateMotion path="M0,0 L320,0" dur="1.2s" repeatCount="indefinite" begin="0.6s"/>
+        </circle>
+        <circle cx="150" cy="94" r="2" fill="var(--xray2)">
+          <animateMotion path="M0,0 L320,0" dur="1.2s" repeatCount="indefinite" begin="0.9s"/>
+        </circle>
+      </g>
+
+      <!-- X-RAY burst at anode -->
+      <g filter="url(#tube-glow)">
+        <line x1="460" y1="90" x2="540" y2="40" stroke="var(--xray)" stroke-width="1.5" opacity="0.7">
+          <animate attributeName="opacity" values="0.3;0.9;0.3" dur="1.5s" repeatCount="indefinite" begin="0s"/>
+        </line>
+        <line x1="460" y1="90" x2="540" y2="90" stroke="var(--xray)" stroke-width="1.5" opacity="0.7">
+          <animate attributeName="opacity" values="0.3;0.9;0.3" dur="1.5s" repeatCount="indefinite" begin="0.2s"/>
+        </line>
+        <line x1="460" y1="90" x2="540" y2="140" stroke="var(--xray)" stroke-width="1.5" opacity="0.7">
+          <animate attributeName="opacity" values="0.3;0.9;0.3" dur="1.5s" repeatCount="indefinite" begin="0.4s"/>
+        </line>
+        <line x1="460" y1="90" x2="510" y2="30" stroke="var(--xray2)" stroke-width="1" opacity="0.5">
+          <animate attributeName="opacity" values="0.2;0.7;0.2" dur="1.5s" repeatCount="indefinite" begin="0.1s"/>
+        </line>
+        <line x1="460" y1="90" x2="510" y2="150" stroke="var(--xray2)" stroke-width="1" opacity="0.5">
+          <animate attributeName="opacity" values="0.2;0.7;0.2" dur="1.5s" repeatCount="indefinite" begin="0.5s"/>
+        </line>
+        <text x="548" y="93" font-family="Share Tech Mono,monospace" font-size="9" fill="var(--xray)" filter="url(#tube-glow)">X</text>
+      </g>
+
+      <!-- fluorescence glow at anode -->
+      <ellipse cx="462" cy="90" rx="12" ry="30" fill="rgba(127,255,238,0.12)" filter="url(#tube-glow)">
+        <animate attributeName="rx" values="10;16;10" dur="1.5s" repeatCount="indefinite"/>
+      </ellipse>
+
+      <!-- vacuum label -->
+      <text x="270" y="75" fill="rgba(127,255,238,0.25)" font-family="Share Tech Mono,monospace" font-size="8" text-anchor="middle">EVACUATED GLASS</text>
+    </svg>
+  </div>
+
+  <div class="body-text">
+    <p>Within weeks of his publication on <strong>28 December 1895</strong>, hospitals across Europe were using X-rays to locate bullets in soldiers and diagnose bone fractures. The time between discovery and medical application was <em>measured in days</em> — unprecedented in the history of science.</p>
+  </div>
+</div>
+
+<hr class="ray">
+
+<!-- ══ SECTION 3: WHAT ARE X-RAYS ══ -->
+<div class="section" id="s3">
+  <div class="section-number">03 — THE SCIENCE</div>
+  <h2 class="section-title">What <em>Exactly</em> Is an X-Ray?</h2>
+  <div style="height:1rem"></div>
+  <div class="body-text">
+    <p>X-rays are <strong>electromagnetic radiation</strong> with wavelengths between 0.01 and 10 nanometres — shorter than ultraviolet light, longer than gamma rays. Their high energy allows them to penetrate soft tissue while being <em>absorbed by denser materials</em> like calcium in bone, which is why bones appear white on a radiograph.</p>
+  </div>
+
+  <!-- Electromagnetic spectrum -->
+  <div class="spectrum-wrap">
+    <div style="position:relative;padding-top:28px;">
+      <span class="spectrum-xray-marker">◈ X-RAYS</span>
+      <div class="spectrum-bar"></div>
+    </div>
+    <div class="spectrum-label-row">
+      <span>RADIO</span><span>MICRO</span><span>INFRARED</span><span>VISIBLE</span><span>UV</span><span>X-RAY</span><span>γ-RAY</span>
+    </div>
+  </div>
+
+  <div class="fact-box">
+    <span class="fb-label">X-RAY PHYSICAL PROPERTIES</span>
+    Wavelength: 0.01 – 10 nm (10 pm – 10 nm)<br>
+    Frequency:  3 × 10¹⁶ – 3 × 10¹⁹ Hz<br>
+    Energy:     100 eV – 100 keV<br>
+    Speed:      c = 299,792,458 m/s (speed of light)<br>
+    Discovered: 8 Nov 1895 · Named: "X-Strahlen" by Röntgen
+  </div>
+
+  <div class="body-text">
+    <p>X-rays are produced when <em>high-speed electrons</em> are rapidly decelerated upon striking a metal target (Bremsstrahlung radiation) or when inner-shell electrons are displaced and outer electrons fill the vacancy (characteristic X-rays). Röntgen observed both without knowing the mechanism — that understanding came decades later.</p>
+  </div>
+
+  <!-- Interactive viewer -->
+  <div class="xray-viewer" id="xray-viewer">
+    <div class="xray-viewer-label">◈ MOVE CURSOR OVER IMAGE TO REVEAL X-RAY VIEW ◈</div>
+    <div class="viewer-canvas-wrap">
+      <canvas id="viewer-canvas" width="440" height="280"></canvas>
+      <div class="viewer-torch" id="viewer-torch"></div>
+    </div>
+  </div>
+</div>
+
+<hr class="ray">
+
+<!-- ══ SECTION 4: PROPERTIES ══ -->
+<div class="section" id="s4">
+  <div class="section-number">04 — PROPERTIES RÖNTGEN IDENTIFIED</div>
+  <h2 class="section-title">Seven Properties He Documented <em>Himself</em></h2>
+  <div style="height:1rem"></div>
+  <div class="discovery-panel">
+    <div class="disc-card">
+      <span class="disc-icon">🔦</span>
+      <div class="disc-title">Fluorescence</div>
+      <div class="disc-text">X-rays cause certain materials — barium platinocyanide, calcium tungstate — to glow visibly. This property became the basis of fluoroscopy.</div>
+    </div>
+    <div class="disc-card">
+      <span class="disc-icon">🦴</span>
+      <div class="disc-title">Differential Penetration</div>
+      <div class="disc-text">They pass through soft tissue but are absorbed by bone and metal, creating differential shadow images — the foundational principle of radiography.</div>
+    </div>
+    <div class="disc-card">
+      <span class="disc-icon">📷</span>
+      <div class="disc-title">Photographic Action</div>
+      <div class="disc-text">X-rays expose photographic plates just as visible light does — Röntgen used this to create permanent records, including the famous hand radiograph.</div>
+    </div>
+    <div class="disc-card">
+      <span class="disc-icon">⚡</span>
+      <div class="disc-title">Ionisation of Air</div>
+      <div class="disc-text">They ionise gases, discharging electroscopes. Röntgen noted this and it later became the basis for radiation dosimetry.</div>
+    </div>
+    <div class="disc-card">
+      <span class="disc-icon">🧲</span>
+      <div class="disc-title">Non-Deflection</div>
+      <div class="disc-text">Unlike cathode rays, X-rays are not deflected by magnetic fields — confirming they were not charged particles but a new form of electromagnetic wave.</div>
+    </div>
+    <div class="disc-card">
+      <span class="disc-icon">↔️</span>
+      <div class="disc-title">Straight-Line Travel</div>
+      <div class="disc-text">X-rays travel in straight lines from their source and cast sharp shadows — they do not reflect or refract like visible light (as understood then).</div>
+    </div>
+  </div>
+</div>
+
+<hr class="ray">
+
+<!-- ══ SECTION 5: TIMELINE ══ -->
+<div class="section" id="s5">
+  <div class="section-number">05 — TIMELINE</div>
+  <h2 class="section-title">From Discovery to <em>Nobel Prize</em></h2>
+  <div style="height:1rem"></div>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-year">8 NOV 1895</div>
+      <div class="tl-text"><strong>Discovery</strong> — While testing a Crookes tube, Röntgen notices unexpected fluorescence on a screen 2 metres away.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">22 DEC 1895</div>
+      <div class="tl-text"><strong>First human radiograph</strong> — He X-rays his wife Anna Bertha's hand; the wedding ring is clearly visible beside her bones. She reportedly said <em>"I have seen my death."</em></div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">28 DEC 1895</div>
+      <div class="tl-text"><strong>Publication</strong> — "Über eine neue Art von Strahlen" (On a New Kind of Ray) submitted to the Würzburg Physical Medical Society.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">JAN 1896</div>
+      <div class="tl-text"><strong>Global sensation</strong> — Within days of publication, news reaches the USA. X-ray studios open in London and New York within weeks.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">FEB 1896</div>
+      <div class="tl-text"><strong>First medical use</strong> — Doctors in Glasgow use X-rays to locate a needle in a patient's hand during surgery.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1897</div>
+      <div class="tl-text"><strong>Military medicine</strong> — The Italian Army uses X-ray units in Abyssinia, the first battlefield radiological use.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">10 DEC 1901</div>
+      <div class="tl-text"><strong>Nobel Prize in Physics</strong> — Röntgen receives the inaugural Nobel Prize in Physics. He donates the entire prize to the University of Würzburg.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">1913</div>
+      <div class="tl-text"><strong>Coolidge tube</strong> — W. D. Coolidge invents the hot-cathode X-ray tube, making clinical X-ray machines practical and safe.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">10 FEB 1923</div>
+      <div class="tl-text"><strong>Röntgen dies</strong> — He passes away in Munich from colorectal cancer, likely caused by decades of unshielded X-ray exposure.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-year">TODAY</div>
+      <div class="tl-text"><strong>3.6 billion X-ray procedures</strong> performed annually worldwide. CT, mammography, airport security — all trace directly to a November night in 1895.</div>
+    </div>
+  </div>
+</div>
+
+<hr class="ray">
+
+<!-- ══ SECTION 6: LEGACY ══ -->
+<div class="section" id="s6">
+  <div class="section-number">06 — LEGACY</div>
+  <h2 class="section-title">The Ray That <em>Rewrote</em> Medicine</h2>
+  <div style="height:1rem"></div>
+  <div class="body-text">
+    <p>Röntgen refused to patent his discovery, believing it should belong freely to all humanity. He accepted no consultancy fees and lived modestly, dying in near-poverty after post-war inflation destroyed his savings.</p>
+    <p>The element <em>Roentgenium</em> (Rg, atomic number 111) was named in his honour in 2004. The unit of radiation exposure — the <strong>röntgen</strong> — bears his name. And every hospital on earth uses a technology that traces to seven weeks of secret experiments in a Bavarian basement.</p>
+  </div>
+
+  <div class="legacy-grid">
+    <div class="legacy-item">
+      <div class="legacy-num">3.6B</div>
+      <div class="legacy-label">X-ray procedures performed per year worldwide</div>
+    </div>
+    <div class="legacy-item">
+      <div class="legacy-num">111</div>
+      <div class="legacy-label">Atomic number of Roentgenium, named in his honour</div>
+    </div>
+    <div class="legacy-item">
+      <div class="legacy-num">1901</div>
+      <div class="legacy-label">First ever Nobel Prize in Physics — awarded to Röntgen</div>
+    </div>
+    <div class="legacy-item">
+      <div class="legacy-num">7 WKS</div>
+      <div class="legacy-label">He worked alone in secret before announcing his discovery</div>
+    </div>
+    <div class="legacy-item">
+      <div class="legacy-num">$0</div>
+      <div class="legacy-label">Patent fees earned — he gave it freely to the world</div>
+    </div>
+    <div class="legacy-item">
+      <div class="legacy-num">∞</div>
+      <div class="legacy-label">Lives saved by medical imaging derived from his work</div>
+    </div>
+  </div>
+
+  <!-- Final skeleton full body illustration -->
+  <div style="display:flex;justify-content:center;margin-top:3rem;">
+    <svg viewBox="0 0 320 460" width="100%" style="max-width:320px;" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="sk-glow">
+          <feGaussianBlur stdDeviation="3.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="sk-g" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c8ddd8"/>
+          <stop offset="100%" stop-color="#6a8880"/>
+        </linearGradient>
+      </defs>
+      <rect width="320" height="460" fill="#010608"/>
+      <!-- bg glow -->
+      <ellipse cx="160" cy="230" rx="120" ry="200" fill="rgba(127,255,238,0.03)" filter="url(#sk-glow)"/>
+
+      <!-- SKULL -->
+      <ellipse cx="160" cy="52" rx="38" ry="44" fill="url(#sk-g)" filter="url(#sk-glow)" opacity="0.85"/>
+      <!-- eye sockets -->
+      <ellipse cx="146" cy="52" rx="9" ry="10" fill="#010608"/>
+      <ellipse cx="174" cy="52" rx="9" ry="10" fill="#010608"/>
+      <!-- nose -->
+      <path d="M155,65 Q160,72 165,65" fill="none" stroke="#010608" stroke-width="2"/>
+      <!-- teeth -->
+      <rect x="148" y="78" width="24" height="10" rx="2" fill="#010608"/>
+      <line x1="152" y1="78" x2="152" y2="88" stroke="url(#sk-g)" stroke-width="1.5"/>
+      <line x1="156" y1="78" x2="156" y2="88" stroke="url(#sk-g)" stroke-width="1.5"/>
+      <line x1="160" y1="78" x2="160" y2="88" stroke="url(#sk-g)" stroke-width="1.5"/>
+      <line x1="164" y1="78" x2="164" y2="88" stroke="url(#sk-g)" stroke-width="1.5"/>
+      <line x1="168" y1="78" x2="168" y2="88" stroke="url(#sk-g)" stroke-width="1.5"/>
+
+      <!-- NECK vertebra -->
+      <rect x="152" y="92" width="16" height="20" rx="4" fill="url(#sk-g)" filter="url(#sk-glow)" opacity="0.7"/>
+
+      <!-- RIBCAGE -->
+      <rect x="140" y="113" width="40" height="72" rx="6" fill="none" stroke="rgba(127,255,238,0.2)" stroke-width="1"/>
+      <!-- sternum -->
+      <rect x="156" y="113" width="8" height="72" rx="4" fill="url(#sk-g)" filter="url(#sk-glow)" opacity="0.75"/>
+      <!-- ribs -->
+      <g opacity="0.65" filter="url(#sk-glow)">
+        <path d="M156,120 Q130,124 128,130 Q130,138 156,136" fill="none" stroke="url(#sk-g)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M156,132 Q128,136 126,144 Q128,152 156,148" fill="none" stroke="url(#sk-g)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M156,144 Q128,148 127,157 Q129,165 156,160" fill="none" stroke="url(#sk-g)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M156,156 Q132,161 131,169 Q133,175 156,172" fill="none" stroke="url(#sk-g)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M164,120 Q190,124 192,130 Q190,138 164,136" fill="none" stroke="url(#sk-g)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M164,132 Q192,136 194,144 Q192,152 164,148" fill="none" stroke="url(#sk-g)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M164,144 Q192,148 193,157 Q191,165 164,160" fill="none" stroke="url(#sk-g)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M164,156 Q188,161 189,169 Q187,175 164,172" fill="none" stroke="url(#sk-g)" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- SPINE -->
+      <g filter="url(#sk-glow)" opacity="0.8">
+        <rect x="155" y="183" width="10" height="10" rx="2" fill="url(#sk-g)"/>
+        <rect x="155" y="196" width="10" height="10" rx="2" fill="url(#sk-g)"/>
+        <rect x="155" y="209" width="10" height="10" rx="2" fill="url(#sk-g)"/>
+        <rect x="155" y="222" width="10" height="10" rx="2" fill="url(#sk-g)"/>
+        <rect x="155" y="235" width="10" height="10" rx="2" fill="url(#sk-g)"/>
+      </g>
+
+      <!-- PELVIS -->
+      <ellipse cx="160" cy="264" rx="44" ry="22" fill="none" stroke="url(#sk-g)" stroke-width="5" filter="url(#sk-glow)" opacity="0.75"/>
+      <ellipse cx="160" cy="264" rx="22" ry="12" fill="none" stroke="url(#sk-g)" stroke-width="3" filter="url(#sk-glow)" opacity="0.5"/>
+
+      <!-- ARMS -->
+      <g filter="url(#sk-glow)" opacity="0.75">
+        <!-- left upper arm -->
+        <rect x="100" y="113" width="14" height="72" rx="7" fill="url(#sk-g)" transform="rotate(-8,107,149)"/>
+        <!-- left forearm -->
+        <rect x="86" y="184" width="10" height="60" rx="5" fill="url(#sk-g)" transform="rotate(-5,91,214)"/>
+        <rect x="98" y="184" width="8" height="60" rx="4" fill="url(#sk-g)" transform="rotate(-3,102,214)"/>
+        <!-- right upper arm -->
+        <rect x="206" y="113" width="14" height="72" rx="7" fill="url(#sk-g)" transform="rotate(8,213,149)"/>
+        <!-- right forearm -->
+        <rect x="214" y="184" width="10" height="60" rx="5" fill="url(#sk-g)" transform="rotate(5,219,214)"/>
+        <rect x="204" y="184" width="8" height="60" rx="4" fill="url(#sk-g)" transform="rotate(3,208,214)"/>
+      </g>
+
+      <!-- FEMURS -->
+      <g filter="url(#sk-glow)" opacity="0.8">
+        <rect x="133" y="278" width="18" height="90" rx="9" fill="url(#sk-g)" transform="rotate(-4,142,323)"/>
+        <rect x="169" y="278" width="18" height="90" rx="9" fill="url(#sk-g)" transform="rotate(4,178,323)"/>
+      </g>
+      <!-- knee caps -->
+      <ellipse cx="140" cy="368" rx="10" ry="7" fill="url(#sk-g)" filter="url(#sk-glow)" opacity="0.7"/>
+      <ellipse cx="180" cy="368" rx="10" ry="7" fill="url(#sk-g)" filter="url(#sk-glow)" opacity="0.7"/>
+
+      <!-- TIBIAS -->
+      <g filter="url(#sk-glow)" opacity="0.75">
+        <rect x="131" y="374" width="14" height="72" rx="7" fill="url(#sk-g)" transform="rotate(-2,138,410)"/>
+        <rect x="147" y="374" width="10" height="72" rx="5" fill="url(#sk-g)" transform="rotate(-1,152,410)"/>
+        <rect x="168" y="374" width="14" height="72" rx="7" fill="url(#sk-g)" transform="rotate(2,175,410)"/>
+        <rect x="182" y="374" width="10" height="72" rx="5" fill="url(#sk-g)" transform="rotate(1,187,410)"/>
+      </g>
+
+      <!-- scan line -->
+      <rect x="0" y="0" width="320" height="5" fill="rgba(127,255,238,0.1)" filter="url(#sk-glow)">
+        <animateTransform attributeName="transform" type="translate" values="0,0;0,460;0,0" dur="5s" repeatCount="indefinite"/>
+      </rect>
+
+      <!-- frame -->
+      <rect x="1" y="1" width="318" height="458" fill="none" stroke="rgba(127,255,238,0.1)" stroke-width="1"/>
+      <text x="10" y="452" font-family="Share Tech Mono,monospace" font-size="7" fill="rgba(127,255,238,0.35)">RÖNTGEN · 1895 · WÜRZBURG</text>
+    </svg>
+  </div>
+</div>
+
+<hr class="ray">
+
+<footer>
+  WILHELM CONRAD RÖNTGEN · 1845–1923 · DISCOVERER OF X-RADIATION • Presentation by G Parui<br>
+  <span style="color:rgba(127,255,238,0.25);display:block;margin-top:0.5rem;">"I did not think; I investigated." — W. C. Röntgen</span>
+</footer>
+
+<script>
+/* ═══════════════════════════
+   MOVING X-RAY BG GLOW
+═══════════════════════════ */
+(function(){
+  const c = document.getElementById('xray-bg');
+  const ctx = c.getContext('2d');
+  let W, H, t=0;
+  function resize(){ W=c.width=innerWidth; H=c.height=innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+
+  function draw(){
+    t += 0.003;
+    ctx.clearRect(0,0,W,H);
+    // drifting glow orbs
+    const orbs = [
+      { x: 0.3+Math.sin(t)*0.1, y: 0.4+Math.cos(t*0.7)*0.15, r: 0.35 },
+      { x: 0.7+Math.cos(t*0.5)*0.12, y: 0.6+Math.sin(t*0.8)*0.1, r: 0.3 },
+    ];
+    orbs.forEach(o=>{
+      const grd = ctx.createRadialGradient(o.x*W,o.y*H,0,o.x*W,o.y*H,o.r*Math.min(W,H));
+      grd.addColorStop(0,'rgba(26,102,85,0.07)');
+      grd.addColorStop(1,'transparent');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0,0,W,H);
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════
+   PARTICLES
+═══════════════════════════ */
+(function(){
+  const c = document.getElementById('particle-canvas');
+  const ctx = c.getContext('2d');
+  let W, H;
+  const particles = [];
+  function resize(){ W=c.width=innerWidth; H=c.height=innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+
+  for(let i=0;i<80;i++){
+    particles.push({
+      x: Math.random()*1,
+      y: Math.random()*1,
+      vx: (Math.random()-0.5)*0.0003,
+      vy: (Math.random()-0.5)*0.0003,
+      r: Math.random()*1.2+0.3,
+      a: Math.random(),
+      pa: Math.random()*Math.PI*2,
+      ps: 0.01+Math.random()*0.02
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p=>{
+      p.x += p.vx; p.y += p.vy;
+      if(p.x<0) p.x=1; if(p.x>1) p.x=0;
+      if(p.y<0) p.y=1; if(p.y>1) p.y=0;
+      p.pa += p.ps;
+      const alpha = ((Math.sin(p.pa)+1)/2)*0.5+0.1;
+      ctx.beginPath();
+      ctx.arc(p.x*W, p.y*H, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(127,255,238,${alpha*0.5})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════
+   CLICK RIPPLE
+═══════════════════════════ */
+document.addEventListener('click', e=>{
+  for(let i=0;i<3;i++){
+    const el = document.createElement('div');
+    el.className = 'ripple-el';
+    el.style.left = e.clientX+'px';
+    el.style.top  = e.clientY+'px';
+    el.style.animationDelay = (i*0.15)+'s';
+    el.style.borderColor = i===0 ? 'var(--xray)' : 'var(--xray3)';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 1200);
+  }
+});
+
+/* ═══════════════════════════
+   INTERSECTION OBSERVER
+═══════════════════════════ */
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.1});
+document.querySelectorAll('.section').forEach(el=>obs.observe(el));
+
+const tlObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:0.3});
+document.querySelectorAll('.tl-item').forEach((el,i)=>{
+  el.style.transitionDelay=(i*0.1)+'s';
+  tlObs.observe(el);
+});
+
+/* ═══════════════════════════
+   INTERACTIVE X-RAY VIEWER
+═══════════════════════════ */
+(function(){
+  const canvas = document.getElementById('viewer-canvas');
+  const ctx = canvas.getContext('2d');
+  const torch = document.getElementById('viewer-torch');
+  const wrap = document.getElementById('xray-viewer');
+  const W = 440, H = 280;
+
+  // Draw "normal photo" scene
+  function drawNormal(){
+    // sepia bg
+    ctx.fillStyle = '#2a1f14';
+    ctx.fillRect(0,0,W,H);
+    // Victorian table surface
+    ctx.fillStyle = '#3a2814';
+    ctx.fillRect(0,200,W,80);
+    // horizontal grain lines
+    for(let i=0;i<H;i+=6){
+      ctx.fillStyle = `rgba(0,0,0,${0.1+Math.random()*0.05})`;
+      ctx.fillRect(0,i,W,1);
+    }
+    // hand silhouette (flesh)
+    ctx.fillStyle = '#c08060';
+    // palm
+    ctx.beginPath();
+    ctx.ellipse(220,175,68,75,0,0,Math.PI*2);
+    ctx.fill();
+    // fingers
+    const fingers = [
+      {x:155,y:110,w:22,h:90,r:-0.3},
+      {x:192,y:88,w:22,h:98,r:-0.12},
+      {x:222,y:80,w:24,h:105,r:0},
+      {x:254,y:88,w:22,h:98,r:0.12},
+      {x:286,y:105,w:18,h:80,r:0.28},
+    ];
+    fingers.forEach(f=>{
+      ctx.save();
+      ctx.translate(f.x,f.y);ctx.rotate(f.r);
+      ctx.fillStyle='#c08060';
+      ctx.beginPath();
+      ctx.roundRect(-f.w/2,0,f.w,f.h,f.w/2);
+      ctx.fill();
+      ctx.restore();
+    });
+    // ring
+    ctx.strokeStyle='#c8922a';ctx.lineWidth=5;
+    ctx.beginPath();
+    ctx.ellipse(254,155,14,7,0.12,0,Math.PI*2);
+    ctx.stroke();
+    // label
+    ctx.fillStyle='rgba(200,160,100,0.5)';
+    ctx.font='11px "Share Tech Mono"';
+    ctx.fillText('MOVE CURSOR HERE TO SEE THROUGH FLESH',60,265);
+  }
+
+  // Draw x-ray layer at position
+  function drawXrayAt(mx,my,radius){
+    // Clip to circle
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(mx,my,radius,0,Math.PI*2);
+    ctx.clip();
+
+    // xray bg
+    ctx.fillStyle='#000c0a';
+    ctx.fillRect(0,0,W,H);
+
+    // bone glow fill
+    const grd = ctx.createRadialGradient(mx,my,0,mx,my,radius);
+    grd.addColorStop(0,'rgba(127,255,238,0.08)');
+    grd.addColorStop(1,'transparent');
+    ctx.fillStyle=grd;
+    ctx.fillRect(0,0,W,H);
+
+    ctx.shadowColor='rgba(127,255,238,0.7)';
+    ctx.shadowBlur=8;
+    ctx.fillStyle='rgba(200,221,216,0.88)';
+
+    // metacarpals
+    const metas=[
+      {x:152,y:148,w:13,h:48,r:-0.3},
+      {x:192,y:140,w:14,h:52,r:-0.12},
+      {x:222,y:135,w:15,h:58,r:0},
+      {x:254,y:140,w:14,h:52,r:0.12},
+      {x:282,y:148,w:12,h:44,r:0.28},
+    ];
+    metas.forEach(f=>{
+      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);
+      ctx.beginPath();ctx.roundRect(-f.w/2,0,f.w,f.h,f.w/2);ctx.fill();
+      ctx.restore();
+    });
+
+    // proximal phalanges
+    const prox=[
+      {x:152,y:98,w:11,h:38,r:-0.3},
+      {x:192,y:85,w:12,h:42,r:-0.12},
+      {x:222,y:78,w:13,h:46,r:0},
+      {x:254,y:85,w:12,h:42,r:0.12},
+      {x:281,y:99,w:11,h:36,r:0.28},
+    ];
+    prox.forEach(f=>{
+      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);
+      ctx.beginPath();ctx.roundRect(-f.w/2,0,f.w,f.h,f.w/2);ctx.fill();
+      ctx.restore();
+    });
+
+    // distal
+    const dist=[
+      {x:152,y:58,w:9,h:28,r:-0.3},
+      {x:192,y:40,w:10,h:32,r:-0.12},
+      {x:222,y:30,w:11,h:36,r:0},
+      {x:254,y:40,w:10,h:32,r:0.12},
+      {x:280,y:58,w:9,h:28,r:0.28},
+    ];
+    dist.forEach(f=>{
+      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);
+      ctx.beginPath();ctx.roundRect(-f.w/2,0,f.w,f.h,f.w/2);ctx.fill();
+      ctx.restore();
+    });
+
+    // wrist
+    ctx.beginPath();ctx.ellipse(220,212,56,22,0,0,Math.PI*2);ctx.fill();
+
+    // ring
+    ctx.shadowColor='rgba(200,146,42,0.9)';ctx.shadowBlur=10;
+    ctx.strokeStyle='rgba(200,146,42,0.95)';ctx.lineWidth=4;ctx.fillStyle='transparent';
+    ctx.beginPath();ctx.ellipse(254,148,12,6,0.12,0,Math.PI*2);ctx.stroke();
+
+    ctx.restore();
+    ctx.shadowBlur=0;
+
+    // torch border glow
+    ctx.save();
+    ctx.beginPath();ctx.arc(mx,my,radius,0,Math.PI*2);
+    ctx.strokeStyle='rgba(127,255,238,0.35)';ctx.lineWidth=2;ctx.stroke();
+    ctx.restore();
+  }
+
+  let mouseInside = false;
+  let currentX = W/2, currentY = H/2;
+
+  function render(mx,my){
+    drawNormal();
+    if(mouseInside) drawXrayAt(mx,my,88);
+  }
+
+  const canvasEl = canvas.closest('.viewer-canvas-wrap') || canvas.parentElement;
+
+  canvas.addEventListener('mouseenter',()=>{ mouseInside=true; torch.style.display='block'; });
+  canvas.addEventListener('mouseleave',()=>{ mouseInside=false; torch.style.display='none'; render(currentX,currentY); });
+  canvas.addEventListener('mousemove',e=>{
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    currentX = (e.clientX - rect.left)*scaleX;
+    currentY = (e.clientY - rect.top)*scaleY;
+    torch.style.left = e.clientX - rect.left + 'px';
+    torch.style.top  = e.clientY - rect.top + 'px';
+    render(currentX, currentY);
+  });
+
+  // touch support
+  canvas.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    const t = e.touches[0];
+    currentX = (t.clientX - rect.left)*scaleX;
+    currentY = (t.clientY - rect.top)*scaleY;
+    mouseInside=true;
+    render(currentX, currentY);
+  },{passive:false});
+
+  render(W/2, H/2);
+})();
+</script>
+</body>
+</html>
